@@ -1,0 +1,6 @@
+{
+  "platforms": ["android"],
+  "android": {
+    "modules": ["mw.thumba.money.ThumbaMoneyModule"]
+  }
+}
