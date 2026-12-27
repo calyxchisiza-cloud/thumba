@@ -99,8 +99,11 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "t
 
   /** "I kept it as cash" moves the money into the Cash account instead of counting it as spent. */
   private fun afterLabel(id: Long) {
-    val t = one("SELECT label, amount, at, incoming, source, account FROM tx WHERE id = $id") ?: return
+    val t = one("SELECT label, amount, at, incoming, source, account, party FROM tx WHERE id = $id") ?: return
     val db = writableDatabase
+    // The bank never names the sender of these, so the owner says it once and the rest follow.
+    if (t[6] == Reader.ELECTRONIC && t[0] !in setOf("", "cash", "transfer"))
+      db.execSQL("UPDATE tx SET label = ? WHERE party = ? AND incoming = ? AND label = '' AND removed = 0", arrayOf<Any?>(t[0], t[6], t[3]))
     if (t[4] == "cash") return
     val twin = one("SELECT id FROM tx WHERE source = 'cash' AND pair = $id")
     val keep = t[0] == "cash" && t[3] == "0" && t[5] != "cash"
@@ -119,6 +122,9 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "t
       put("id", id); put("name", name); put("kind", kind); put("provider", provider)
     }, SQLiteDatabase.CONFLICT_IGNORE)
   }
+
+  private fun lastLabel(party: String, incoming: Boolean) =
+    one("SELECT label FROM tx WHERE party = ? AND incoming = ? AND removed = 0 AND label NOT IN ('', 'cash', 'transfer') ORDER BY at DESC LIMIT 1", party, if (incoming) "1" else "0")?.get(0).orEmpty()
 
   fun accountName(id: String) = one("SELECT name FROM accounts WHERE id = ?", id)?.get(0).orEmpty()
 
@@ -157,7 +163,7 @@ class Store private constructor(context: Context) : SQLiteOpenHelper(context, "t
     val id = db.insertOrThrow("tx", null, ContentValues().apply {
       put("account", account); put("at", at); put("amount", r.amount); put("incoming", if (r.incoming) 1 else 0); put("type", r.type)
       put("party", r.party); put("fee", r.fee); put("balance", r.balance); put("ref", r.ref); put("source", source); put("raw", raw)
-      put("label", r.label); put("note", r.note)
+      put("label", r.label.ifEmpty { if (r.party == Reader.ELECTRONIC) lastLabel(r.party, r.incoming) else "" }); put("note", r.note)
     })
     if (r.incoming || r.ref.isEmpty()) return id
     val kept = joinFee(account, r.ref) ?: return id

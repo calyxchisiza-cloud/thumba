@@ -39,6 +39,7 @@ export default function Payment() {
       {hint && !label && <Card style={s.hint}><T>Last time you chose {labelName(hint)} for {t.party}.</T><Button kind="maize" title={`Use ${labelName(hint)}`} onPress={() => setLabel(hint)} /></Card>}
       <Chips>{(t.incoming ? inLabels : outLabels).map((l) => <Chip key={l.id} title={l.name} icon={l.icon} on={label === l.id} onPress={() => setLabel(label === l.id ? '' : l.id)} />)}</Chips>
       {label === 'cash' && <T size="small" tint={color.soft}>This adds {k(t.amount)} to your Cash account. Add what you buy with it as you go.</T>}
+      {t.party === 'Electronic transfer' && !['', 'cash', 'transfer'].includes(label) && <T size="small" tint={color.soft}>Your other electronic transfers without a label get this one too, and so do new ones.</T>}
       {label === 'transfer' && <T size="small" tint={color.soft}>Moving money between your own accounts does not count as {t.incoming ? 'earning' : 'spending'}.</T>}
 
       <Field label="Note" placeholder="Such as: lunch with Grace" value={note} onChangeText={setNote} maxLength={200} multiline />

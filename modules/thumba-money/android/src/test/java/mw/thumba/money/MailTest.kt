@@ -17,7 +17,7 @@ class MailTest {
 
   private fun check(raw: String) = with(Reader.read(Mime.text(raw))!!) {
     assertTrue(incoming); assertEquals(800_000L, amount); assertEquals(470_040L, balance); assertEquals("FT26064AB12C", ref)
-    assertEquals("Electronic transfer", party); assertEquals("betting", label)
+    assertEquals("Electronic transfer", party); assertEquals("The owner decides what these are", "", label)
   }
 
   @Test fun plainHtml() = check(head + "Content-Type: text/html; charset=us-ascii\r\nContent-Transfer-Encoding: 7bit\r\n\r\n" + html)

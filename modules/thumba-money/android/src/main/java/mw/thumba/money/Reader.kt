@@ -68,6 +68,9 @@ object Reader {
   /** Raise this when the rules change, so messages already saved are read again. */
   const val VERSION = 3
 
+  /** National Bank's only words for money sent by a company. It never says which one. */
+  const val ELECTRONIC = "Electronic transfer"
+
   private const val NUM = "(\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,2})?)"
   private val I = RegexOption.IGNORE_CASE
   private val money = Regex("(?<![A-Za-z])(?:MWK|MK|K)[\\s.:]{0,2}$NUM(?![\\d%])|(?<![\\w.,])$NUM\\s?(?:MWK|MK|Kwacha)\\b", I)
@@ -93,7 +96,6 @@ object Reader {
   private val longRef = Regex("\\b[A-Z]{2}\\d{6}\\.\\d{4}\\.[A-Z0-9]+")
   private val leadingRef = Regex("^([A-Z]{2}\\d{6}\\.\\d{4}\\.[A-Z0-9]+)\\b")
   private val betting = Regex("premier\\s?bet|\\bbetting\\b|\\bbetway\\b|\\bbetika\\b|\\b888bets?\\b|\\bworld ?star ?bet", I)
-  private val electronic = Regex("\\bDescription:\\s*Electronic Transfer\\b", I)
   private val lenders = Regex("\\bkut?chova\\b|\\bndikankhe\\b|\\binstaloan\\b", I)
 
   fun toTambala(s: String): Long {
@@ -157,8 +159,7 @@ object Reader {
     val label = when {
       type == "refund" -> "refund"
       type == "airtime" -> "airtime"
-      // National Bank words a betting payout only as "Electronic Transfer". The email never names the company.
-      betting.containsMatchIn(text) || (isIn && electronic.containsMatchIn(text)) -> "betting"
+      betting.containsMatchIn(text) -> "betting"
       lenders.containsMatchIn(text) -> if (isIn) "borrowed" else "loanpaid"
       else -> ""
     }
@@ -179,7 +180,7 @@ object Reader {
     }
     Regex("\\bto (Agent \\d+)", I).find(d)?.let { return it.groupValues[1] to "" }
     Regex("^Mobile Money Transfer to\\s*(\\+?\\d+)", I).find(d)?.let { return it.groupValues[1] to "" }
-    if (d.startsWith("Electronic Transfer", true)) return "Electronic transfer" to ""
+    if (d.startsWith("Electronic Transfer", true)) return ELECTRONIC to ""
     val why = words(d.replace(Regex("^(?:Funds Transfer|NBM Account Transfer) by Mo626", I), ""))
     Regex("\\bTo Acct:\\s*(\\d+)", I).find(text)?.let { return "Account ${it.groupValues[1]}" to why }
     if (why.isEmpty()) return (if (type == "withdrawal") "Cash withdrawal" else "Bank transfer") to ""

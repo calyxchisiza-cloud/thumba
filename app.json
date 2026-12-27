@@ -3,7 +3,7 @@
     "name": "Thumba",
     "slug": "thumba",
     "scheme": "thumba",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "platforms": [
       "android"
@@ -12,6 +12,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "mw.thumba.app",
+      "versionCode": 2,
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#1B34C8",
